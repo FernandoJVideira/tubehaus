@@ -4239,7 +4239,10 @@ def eng_suggest(qs, hl, gl):
 
 # ---- channels ----
 CH_TABS = {"videos": "EgZ2aWRlb3PyBgQKAjoA", "shorts": "EgZzaG9ydHPyBgUKA5oBAA%3D%3D", "streams": "EgdzdHJlYW1z8gYECgJ6AA%3D%3D",
-           "playlists": "EglwbGF5bGlzdHPyBgQKAkIA", "search": "EgZzZWFyY2jyBgQKAloA"}
+           "playlists": "EglwbGF5bGlzdHPyBgQKAkIA", "search": "EgZzZWFyY2jyBgQKAloA",
+           # tabs whose items are playlists: a course, a podcast or a show is one playlist
+           "courses": "Egdjb3Vyc2Vz8gYFCgPCAQA%3D", "podcasts": "Eghwb2RjYXN0c_IGBQoDugEA", "shows": "EgVzaG93c_IGBAoCYgA%3D"}
+PL_TABS = ("playlists", "courses", "podcasts", "shows")
 eng_ch_cache = {}        # (ucid, hl, tab, query) -> (time, YouTube's whole browse answer: ~0.5 MB of JSON, ~1.8 MB here)
 eng_ch_lk = threading.Lock()
 CH_TTL = 600             # a channel's pages ask for the same browse answer (its page, then its posts); the answers
@@ -4334,9 +4337,10 @@ def _chip_token(root, n):
 
 
 def eng_channel_tab(ucid, tab, qs, hl, gl):
-    """/channels/<id>/videos|shorts|streams|playlists ({"videos"|"playlists": [...], "continuation"})"""
+    """/channels/<id>/videos|shorts|streams|playlists|courses|podcasts|shows ({"videos"|"playlists": [...], "continuation"})"""
     cont = qs.get("continuation")
-    key = "playlists" if tab == "playlists" else "videos"
+    pl = tab in PL_TABS
+    key = "playlists" if pl else "videos"
     name = ""
     if cont:
         d = it_call("browse", {"continuation": cont}, hl=hl, gl=gl)
@@ -4347,7 +4351,7 @@ def eng_channel_tab(ucid, tab, qs, hl, gl):
         root = _sel_tab(d)
         sort = (qs.get("sort_by") or qs.get("sort") or "newest").lower()
         n = {"popular": 1, "oldest": 2}.get(sort)
-        if n and tab != "playlists":
+        if n and not pl:
             tok = _chip_token(root, n)
             if tok:
                 d = it_call("browse", {"continuation": tok}, hl=hl, gl=gl)
@@ -4357,7 +4361,7 @@ def eng_channel_tab(ucid, tab, qs, hl, gl):
     else:
         cid = _dig(d, "metadata", "channelMetadataRenderer", "externalId") or ""
     items = eng_items(root, name, cid)
-    if tab == "playlists":
+    if pl:
         items = [dict(i, author=name or i.get("author"), authorId=cid or i.get("authorId")) for i in items if i.get("type") == "playlist"]
     else:
         items = [dict(i, short=True) if tab == "shorts" else i for i in items if i.get("type") == "video"]
@@ -4806,10 +4810,10 @@ def eng_api_now(path, qs, hl="", gl=""):
             return 200, eng_suggest(qs, hl, gl)
         if p in ("/api/v1/trending", "/api/v1/popular"):
             return 200, eng_trending(qs, hl, gl)
-        m = re.fullmatch(r"/api/v1/channels/([\w@.-]+?)(?:/(videos|shorts|streams|playlists|community|posts|search|latest))?", p)
+        m = re.fullmatch(r"/api/v1/channels/([\w@.-]+?)(?:/(videos|shorts|streams|playlists|courses|podcasts|shows|community|posts|search|latest))?", p)
         if m:
             ucid, tab = m.group(1), m.group(2)
-            if tab in ("videos", "shorts", "streams", "playlists", "latest"):
+            if tab in ("videos", "shorts", "streams", "latest") or tab in PL_TABS:
                 return 200, _fields(eng_channel_tab(ucid, "videos" if tab == "latest" else tab, qs, hl, gl), qs.get("fields"))
             if tab in ("community", "posts"):
                 return 200, eng_community(ucid, qs, hl, gl)

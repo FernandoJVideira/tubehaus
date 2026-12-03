@@ -66,7 +66,7 @@ routes.push(
     else page.innerHTML = `<div class="empty"><p>${$t("Shorts 를 찾지 못했어요")}</p></div>`;
   }, { name: "shorts" }],
   [/^\/results$/, P.search, { name: "search" }],
-  [/^\/(channel\/UC[\w-]{22}|@[^/]+|c\/[^/]+|user\/[^/]+)(\/(videos|shorts|streams|playlists|community|search|featured))?\/?$/, P.channel, { name: "channel" }],
+  [/^\/(channel\/UC[\w-]{22}|@[^/]+|c\/[^/]+|user\/[^/]+)(\/(videos|shorts|streams|playlists|courses|podcasts|shows|community|search|featured))?\/?$/, P.channel, { name: "channel" }],
   [/^\/playlist$/, P.playlist, { name: "playlist" }],
   [/^\/feed\/subscriptions$/, P.subscriptions, { name: "subs" }],
   [/^\/feed\/history$/, P.history, { name: "history" }],

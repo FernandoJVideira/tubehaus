@@ -320,12 +320,12 @@ async function resolveChannel(path) {
   ucidCache.set(key, r.ucid);
   return r.ucid;
 }
-const CTABS = [["", $t("홈")], ["videos", $t("동영상")], ["shorts", "Shorts"], ["streams", $t("라이브")], ["playlists", $t("재생목록")], ["community", $t("게시물")]];
+const CTABS = [["", $t("홈")], ["videos", $t("동영상")], ["shorts", "Shorts"], ["streams", $t("라이브")], ["playlists", $t("재생목록")], ["courses", $t("강좌")], ["podcasts", $t("팟캐스트")], ["shows", $t("프로그램")], ["community", $t("게시물")]];
 export async function channel(page, m, alive) {
   page.innerHTML = spinner;
   const path = location.pathname;
   const ucid = await resolveChannel(path);
-  const tabM = path.match(/\/(videos|shorts|streams|playlists|community|search)$/);
+  const tabM = path.match(/\/(videos|shorts|streams|playlists|courses|podcasts|shows|community|search)$/);
   const tab = tabM ? tabM[1] : "";
   const c = await api(`/api/v1/channels/${ucid}`, { ttl: 600000 });
   if (!alive()) return;
@@ -365,12 +365,12 @@ export async function channel(page, m, alive) {
     if (!lv.length) body.innerHTML = empty("info", $t("아직 동영상이 없는 채널이에요"));
     return;
   }
-  if (tab === "playlists") {
+  if (["playlists", "courses", "podcasts", "shows"].includes(tab)) {
     body.innerHTML = `<div class="vgrid"></div>`;
     const g = $(".vgrid", body);
     let cont = "";
     const load = async () => {
-      const r = await api(`/api/v1/channels/${ucid}/playlists${cont ? "?continuation=" + encodeURIComponent(cont) : ""}`, { ttl: 600000 });
+      const r = await api(`/api/v1/channels/${ucid}/${tab}${cont ? "?continuation=" + encodeURIComponent(cont) : ""}`, { ttl: 600000 });
       g.insertAdjacentHTML("beforeend", (r.playlists || []).map(playlistCard).join(""));
       cont = r.continuation;
       return !!cont;
